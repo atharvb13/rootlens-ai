@@ -1,93 +1,103 @@
 # RootLens AI
 
-RootLens AI is an evidence-grounded incident investigation copilot. It
-correlates alerts, logs, metric summaries, deployment changes, runbooks, and
-historical incidents to build a sourced timeline and produce ranked,
-falsifiable root-cause hypotheses. Every hypothesis must identify supporting
-and counter-evidence, state uncertainty, and recommend a bounded, read-only
-diagnostic check. Production actions and root-cause confirmation always remain
-under human control.
+**Evidence-grounded incident investigation for faster, safer root-cause
+analysis.**
 
-The project follows a 60-day path from a Dockerized retrieval-augmented
-generation (RAG) MVP to an evaluated, monitored, and deployed workflow product.
-See the [customer discovery brief](docs/CUSTOMER_DISCOVERY.md) for the target
-user, use cases, decision boundaries, non-goals, and success criteria.
+RootLens AI is an incident investigation copilot for on-call engineers and
+incident commanders. It brings together alerts, logs, metric summaries,
+deployment changes, runbooks, and historical incidents to create a traceable
+view of what happened, what may have caused it, and what should be checked next.
 
-## Current milestone
+Instead of presenting a single confident explanation, RootLens produces ranked,
+falsifiable hypotheses. Each hypothesis includes supporting evidence,
+counter-evidence, assumptions, uncertainty, and citations to the source
+material. When the available evidence is weak or conflicting, the system
+abstains and requests human review.
 
-**Month 1, Days 1–6: product discovery and synthetic data**
+## The problem
 
-- define the customer workflow and human-control boundary;
-- design the evidence-first root-cause-analysis workflow;
-- establish the architecture and repository boundaries;
-- model a six-service synthetic SaaS system;
-- create versioned runbooks and historical incidents;
-- generate reproducible, leakage-safe incident bundles.
+Incident investigation is usually fragmented across dashboards, log explorers,
+deployment systems, documentation, and previous postmortems. Engineers must
+manually reconstruct timelines, distinguish facts from assumptions, search for
+relevant operational knowledge, and decide which diagnostic step will reduce
+uncertainty.
 
-The existing scikit-learn classifier is an educational foundation. It will be
-replaced by the RootLens incident router, which predicts severity and likely
-service ownership from synthetic incident data with calibrated confidence and
-an abstention policy.
+This process is slow, difficult to reproduce, and vulnerable to anchoring on
+the first plausible explanation. Traditional chatbots can make the problem
+worse when they generate polished answers without verifiable evidence.
 
-## Repository layout
+RootLens is designed around the investigation workflow rather than around a
+chat interface.
 
-```text
-rootlens-ai/
-├── configs/                 # Versioned experiment settings
-├── docs/                    # Discovery, architecture, roadmap, and learning notes
-├── models/                  # Generated model artifacts (gitignored)
-├── notebooks/               # Exploratory work only
-├── reports/                 # Generated evaluation reports (gitignored)
-├── src/rootlens/            # Importable application package
-├── tests/                   # Fast, deterministic tests
-├── .env.example
-├── Makefile
-└── pyproject.toml
-```
+## How it works
 
-## Quick start
+1. **Intake** — Accept an incident bundle containing alerts, selected logs,
+   metric summaries, recent changes, and service context.
+2. **Route** — Estimate severity and likely service ownership with calibrated
+   confidence, abstaining when human review is safer.
+3. **Structure** — Extract typed facts, identify missing or conflicting
+   information, and construct an evidence-linked timeline.
+4. **Retrieve** — Find relevant runbooks and historical incidents using hybrid,
+   version-aware retrieval.
+5. **Reason** — Generate and rank root-cause hypotheses with explicit support,
+   counter-evidence, assumptions, and uncertainty.
+6. **Recommend** — Propose a bounded, read-only diagnostic check intended to
+   reduce uncertainty.
+7. **Review** — Present the investigation to a human, who confirms the root
+   cause and decides whether any operational action should be taken.
 
-Python 3.11–3.14 is supported.
+## What makes RootLens different
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-make check
-make train
-```
+- **Evidence provenance** — Facts, claims, timeline entries, and hypotheses
+  reference stable evidence IDs.
+- **Counter-evidence by design** — The system records facts that weaken a
+  hypothesis instead of constructing a one-sided narrative.
+- **Falsifiable hypotheses** — Proposed causes include assumptions and signals
+  that would strengthen or disprove them.
+- **Calibrated abstention** — Low-confidence routing and insufficient evidence
+  lead to human review rather than forced answers.
+- **Version-aware retrieval** — Stale, environment-mismatched, or
+  version-incompatible operational documents are flagged or down-ranked.
+- **Safe next checks** — Recommendations are specific, bounded, and read-only;
+  they are never executed automatically.
+- **Evaluation-first engineering** — Routing quality, extraction accuracy,
+  retrieval recall, citation validity, faithfulness, latency, cost, and
+  reliability are measured independently.
 
-The current educational baseline writes:
+## Human-control boundary
 
-- `models/classifier.joblib`
-- `reports/metrics.json`
+RootLens supports investigation; it does not operate production systems.
 
-Run a prediction from a JSON object containing the baseline's 30 dataset
-features:
+The system may organize evidence, classify incidents, retrieve documents,
+generate hypotheses, express uncertainty, and recommend diagnostic checks. A
+human must confirm the root cause, execute queries, change severity or
+ownership, communicate externally, deploy, roll back, modify configuration, or
+perform remediation.
 
-```bash
-rootlens predict --model models/classifier.joblib --input sample.json
-```
+## Project scope
 
-## Useful commands
+The portfolio version uses a synthetic six-service SaaS environment and
+reproducible incident scenarios. Its first major outcome is a Dockerized,
+evidence-grounded retrieval-augmented generation MVP with a typed API,
+PostgreSQL persistence, calibrated routing, hybrid retrieval, automated
+evaluation, and repeatable acceptance tests.
 
-```bash
-make test       # run unit tests
-make lint       # lint source and tests
-make format     # format source and tests
-make typecheck  # run static type checking
-make check      # lint + typecheck + test
-make train      # train and evaluate the baseline
-```
+The broader project extends that foundation with controlled tool workflows,
+human approval for consequential actions, expanded safety and reliability
+testing, observability, deployment, and a documented operational runbook.
 
-## Working agreement
+RootLens is a portfolio engineering project, not a production incident-response
+service and not a substitute for experienced operational judgment.
 
-Use notebooks to explore, then move reusable logic into `src/rootlens`. Every
-experiment should record its configuration, metric choice, error analysis, and
-limitations. Commit at the end of each study session with a short note in
-`docs/learning-log.md`.
+## Intended outcome
 
-Start with [docs/CUSTOMER_DISCOVERY.md](docs/CUSTOMER_DISCOVERY.md). See
-[docs/ROADMAP.md](docs/ROADMAP.md) for the staged project plan and
-[CONTRIBUTING.md](CONTRIBUTING.md) for the daily workflow.
+RootLens aims to help an investigator answer five questions clearly:
+
+1. What do we know?
+2. What evidence supports it?
+3. What are the most plausible explanations?
+4. What evidence contradicts each explanation?
+5. What is the safest next check that would reduce uncertainty?
+
+Detailed user needs, product boundaries, and success criteria are documented in
+the [customer discovery brief](docs/CUSTOMER_DISCOVERY.md).
